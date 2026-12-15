@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182847;font:15px system-ui,sans-serif;letter-spacing:-.035em}main,header,footer{width:min(1110px,93%);margin:auto}header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{height:80px;font-size:18px;font-weight:800}small,footer,p{color:#62728c;font-size:14px}button,input,select{font:inherit;color:inherit;border:1px solid #dde3ee;background:white;border-radius:10px;padding:11px;cursor:pointer}button{font-weight:700}button:hover{filter:brightness(.94)}.hero{border-radius:24px;overflow:hidden;color:white;display:flex;align-items:center;aspect-ratio:5.8/1;container-type:inline-size;position:relative;background-color:#0b1936}.clock{font-size:clamp(62px,8vw,94px);line-height:1.1;font-weight:700;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.date{font-size:23px;font-weight:600;margin-top:16px}.hero b{color:#c4d7ff}h2{font-size:23px;margin:0}.bar{margin:32px 0 18px}.tabs{display:flex;gap:4px;background:#e5eaf3;padding:4px;border-radius:12px}.tabs button{border:none;background:none;padding:9px 16px;color:#64738b}.tabs .active{background:white;box-shadow:0 2px 5px #17356616;color:#214fbc}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card,article{background:white;border:1px solid #e1e6ef;border-radius:20px;padding:24px;box-shadow:0 5px 16px #19295005}.card{text-align:left;font-weight:400;cursor:pointer}.card strong{font-size:24px}.badge{font-size:13px;background:#eef2f8;padding:6px 11px;border-radius:30px;color:#52627c}.ok{color:#087258;background:#def7ed}.stat{margin:23px 0 10px;font-size:16px}.stat b{font-size:36px;margin-left:10px}.meter{height:6px;background:#edf0f6;border-radius:8px;overflow:hidden}.meter div{background:var(--c);height:100%}.card p{min-height:42px;line-height:1.5;word-break:keep-all}.go,.primary{background:#2858c9;color:white;border:none}.go{background:var(--c);padding:14px 17px;border-radius:11px;font-weight:700}footer{padding:24px 0 44px}table{border-collapse:collapse;width:100%;text-align:center}td,th{border-bottom:1px solid #e5eaf3;padding:8px 3px}th{background:#f3f6fb;font-size:14px}td input{width:100%;max-width:220px;cursor:text}td select{padding:9px 4px}.miss{background:#ffebec;color:#ae2d42}.actions{margin:18px 0;display:flex;gap:8px;flex-wrap:wrap}#paper{display:none}#warning{color:#b32740}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.date{font-size:17px}.bar{margin-top:20px}.card{padding:17px}.card p{min-height:0}.stat{margin:10px 0}article{padding:9px}td,th{font-size:13px}td input{padding:9px 4px}header{font-size:16px;height:64px}header small{font-size:12px}}
-@page{size:A4 landscape;margin:13mm}@media print{header,footer,main{display:none!important}#paper{display:block}body{color:black;background:white}td,th{border:1px solid #555;padding:4px;font-size:12px}}
+@page{size:A4 portrait;margin:10mm}@media print{header,footer,main{display:none!important}#paper{display:block}body{color:black;background:white}td,th{border:1px solid #555;padding:4px;font-size:12px}}
 button.mark{width:100%;min-height:44px;padding:5px 0;touch-action:manipulation;user-select:none;border-color:transparent;background:#f0f3f9;color:#64748b}
 button.mark.ok{background:#dcf7ed;color:#086647}button.mark.miss{background:#ffeaee;color:#b22242}
 .mark[data-v="3"]{background:#fff1c4;color:#935300}
@@ -139,8 +139,32 @@ header{width:97%;justify-content:flex-start;gap:5px 10px;align-content:center}
 .scroll .weekly thead tr:last-child th:last-child,
 .scroll .weekly tbody td:is(:first-child,:nth-child(16)){border-right:2px solid #93a6bf}
 }
-header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-width:580px} #grid tbody td:nth-child(3),.weekly tbody td:first-child{font-size:12px;overflow-wrap:anywhere} @media print{#paper .signatures{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 4mm;break-inside:avoid;break-after:avoid}#paper .signatures :is(th,td){position:static;border:1px solid #555;width:auto;background:white;color:black}#paper .signatures td{height:15mm;text-align:right;padding-right:3mm;color:#666}#paper .signatures th[rowspan]{width:26mm}#paper .weekly{min-width:0;width:100%;border-collapse:collapse}#paper .weekly thead{display:table-header-group;position:static}#paper .weekly :is(th,td){position:static;border:1px solid #555}} </style>
-<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v10 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
+header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-width:580px} #grid tbody td:nth-child(3),.weekly tbody td:first-child{font-size:12px;overflow-wrap:anywhere} @media print{#paper .signatures{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 4mm;break-inside:avoid;break-after:avoid}#paper .signatures :is(th,td){position:static;border:1px solid #555;width:auto;background:white;color:black}#paper .signatures td{height:15mm;text-align:right;padding-right:3mm;color:#666}#paper .signatures th[rowspan]{width:26mm}#paper .weekly{min-width:0;width:100%;border-collapse:collapse}#paper .weekly thead{display:table-header-group;position:static}#paper .weekly :is(th,td){position:static;border:1px solid #555}} 
+@media screen{
+ .scroll .weekly{--text-size:16px}
+ .scroll .weekly :is(th,td,small,b,button,span),.scroll .weekly tr th[colspan],.scroll .weekly tbody tr td:first-child{font-size:var(--text-size);font-variant-numeric:tabular-nums}
+ .scroll .weekly td:first-child{font-weight:600}
+ .scroll .weekly button.v5{opacity:1;color:#687a92}
+ #grid tbody td:nth-child(3),#grid tbody td input[type=text],#grid tbody td select{font-size:16px}
+ @media(max-width:900px){.scroll .weekly{--text-size:14px}.weekly .daynum{display:block}}
+}
+@media print{
+ #paper h2{font-size:15pt;line-height:1.3;margin:0 0 1mm}
+ #paper p{font-size:10pt;margin:0 0 3mm}
+ #paper .weekly :is(th,td,b,small,span),#paper .signatures :is(th,td){font-size:10pt;line-height:1.24;color:black;letter-spacing:0}
+ #paper .weekly :is(th,td){padding:1mm .25mm;vertical-align:middle;background:white}
+ #paper .weekly th[rowspan]:first-child,#paper .weekly td:first-child{width:28mm}
+ #paper .weekly th[rowspan]:last-child,#paper .weekly td:last-child{width:32mm}
+ #paper .weekly tbody td{height:10mm}
+ #paper .weekly tbody tr{break-inside:avoid;page-break-inside:avoid}
+ #paper .weekly .daynum{display:block}
+ #paper .weekly :is(td:nth-child(3n+2):nth-child(-n+17),th[colspan],thead tr:last-child th:nth-child(3n+1)){border-left:1.5px solid #333}
+ #paper .weekly tbody td:last-child{white-space:normal;overflow-wrap:anywhere}
+ #paper .signatures th{padding:1.4mm .3mm}
+ #paper .signatures td{height:15mm}
+}
+</style>
+<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v11 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
 <dialog id="panel"></dialog><script>
 const $=id=>document.getElementById(id),grades=[1,2,3],rooms=[[],['1-2','1-4','1-6'],['2-2','2-4','2-6'],['3-2','3-4(심야)','3-6','308','기숙사']],states=['미점검','출석','미출석','지각','조퇴','제외']
 const now=()=>new Date(Date.now()+32400000),today=()=>now().toISOString().slice(0,10)
@@ -295,7 +319,7 @@ function commitPlan(){
  x.name=(x.name||'').trim();seen.add(x.num)
  }
  validAssignments({names:labels,rows:draft})
- let effective=$("effective").value||day; if(!confirm('학번·이름·출결·비고가 인터넷에 공개됩니다. '+g+'학년 편집 대상 '+draft.length+'명의 배정과 일정을 '+effective+'부터 적용할까요? 이미 점검한 날짜는 그대로 유지됩니다.'))return
+ let effective=$("effective").value||day; if(!confirm(g+'학년 편집 대상 '+draft.length+'명의 배정과 일정을 '+effective+'부터 적용할까요? 이미 점검한 날짜는 그대로 유지됩니다.'))return
  transact(async()=>{
  await rpc('plan',{grade:g,day:effective,rev:revision,model:{names:labels,rows:draft}})
  draft=null;await sync(true);$('savedNotice').showModal()
@@ -349,8 +373,8 @@ function weekView(){
  return names
 }
 function scheduleTable(print=false){
- return '<table class="weekly"><thead><tr><th rowspan="2">학번 · 이름</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일　${d.slice(5).replace('-','/')}<small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">비고</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b> ${esc(e.name||"")}</td>${weekData.map((m,j)=>grades.map((c,t)=>{
- let i=e.indices[j],v=m.rows[i]?.marks[t][0]??5,symbol=['·','○','×','지','조','–'][v]
+ return '<table class="weekly"><thead><tr><th rowspan="2">학번 · 이름</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일 <span class="daynum">${d.slice(5).replace('-','/')}</span><small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">비고</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b> ${esc(e.name||"")}</td>${weekData.map((m,j)=>grades.map((c,t)=>{
+ let i=e.indices[j],v=m.rows[i]?.marks[t][0]??5,symbol=['','○','×','지','조','/'][v]
  return print?'<td>'+(v===0?'':symbol)+'</td>':`<td><button class="v${v}" aria-label="${esc(e.num||"미입력")} ${week[j]}요일 ${c}교시 ${states[v]}" ${(v===5)?'disabled':''} onclick="toggleMark(${j},${i},${t},this)">${symbol}</button></td>`
  }).join('')).join('')}<td style="overflow-wrap:anywhere;white-space:normal">${[...e.notes].map(esc).join('<br>')}</td></tr>`).join('')+'</tbody></table>'
 }
@@ -364,11 +388,11 @@ function weekly(){
  $('app').innerHTML=`<div class="line bar"><button onclick="g=0;day=today();draw()">← 오늘 상황판</button><h2>${g}학년 주간 출석부 </h2></div>
  <article><div class="line"><div class="actions"><button onclick="day=shift(day,-7);draw()">‹ 이전 주</button><input aria-label="기준 날짜" type=date value="${day}" onchange="if(this.value){day=this.value;draw()}"><button onclick="day=shift(day,7);draw()">다음 주 ›</button></div><div class="paired"><button class="primary"  onclick="startEdit()">편집모드</button><button onclick="paperPrint()">이 자습반 출력</button></div></div>
  <div class="actions">${names.map((n,i)=>`<button class="${i===r?'primary':''}" onclick="r=${i};draw()">${esc(n)}</button>`).join('')}</div>
- <p>칸을 누를 때마다　· 미점검 → <b style="color:#00735a">○ 출석</b> → <b style="color:#be364d">× 미출석</b> → · 미점검　｜　– 제외 또는 미배정</p>
+ <p>칸을 누를 때마다　빈칸(미점검) → <b style="color:#00735a">○ 출석</b> → <b style="color:#be364d">× 미출석</b> → 빈칸(미점검)　｜　/ 미선택 또는 미배정</p>
  <div class="scroll">${scheduleTable()}</div>${entries.length?'':'<p>이번 주 배정된 학생이 없습니다.</p>'}</article>`
 }
 function paperPrint(){
- $('paper').innerHTML=`<h2>${g}학년 야간자율학습 주간 출석부 · ${esc(weekView()[r])}</h2><p>${weekData[0].d} ~ ${weekData[4].d}</p><table class="signatures"><thead><tr><th rowspan="2">감독관 서명</th>${weekData.map(({d},i)=>`<th>${week[i]}요일　${d.slice(5).replace('-','/')}</th>`).join('')}</tr><tr>${week.map(w=>`<td aria-label="${w}요일 감독관 서명">(인)</td>`).join('')}</tr></thead></table>${scheduleTable(true)}`
+ $('paper').innerHTML=`<h2>${g}학년 야간자율학습 주간 출석부 · ${esc(weekView()[r])}</h2><p>${weekData[0].d} ~ ${weekData[4].d}</p><table class="signatures"><thead><tr><th rowspan="2">감독관 서명</th>${weekData.map(({d},i)=>`<th>${week[i]}요일 <span class="daynum">${d.slice(5).replace('-','/')}</span></th>`).join('')}</tr><tr>${week.map(w=>`<td aria-label="${w}요일 감독관 서명">(인)</td>`).join('')}</tr></thead></table>${scheduleTable(true)}`
  window.print()
 }
 const settings={"url":"https://vsyiwfhamzuesgdbgsbs.supabase.co","key":"sb_publishable_wokcyBUBetj11Lb-CqB6lQ_8rt1g9tZ"}
