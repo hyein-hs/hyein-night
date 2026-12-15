@@ -163,8 +163,26 @@ header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-widt
  #paper .signatures th{padding:1.4mm .3mm}
  #paper .signatures td{height:15mm}
 }
+@media print{
+ #paper{font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;color:#000}
+ #paper h2{font-size:14pt;margin:0 0 3mm;overflow-wrap:anywhere}
+ #paper h2 span{font-size:10pt;white-space:nowrap;font-weight:500;float:right;padding-top:1mm}
+ #paper .register{width:100%;border:2px solid #000;border-collapse:collapse;table-layout:fixed;text-align:center}
+ #paper .register thead{display:table-header-group}
+ #paper .register tr{break-inside:avoid;page-break-inside:avoid}
+ #paper .register :is(td,th){height:10mm;vertical-align:middle;border:1px solid #111;padding:.5mm .1mm;font-size:10pt;line-height:1.25;color:#000;letter-spacing:0;overflow-wrap:anywhere;background:white}
+ #paper .register thead tr:first-child th{background:#e1e1e1;print-color-adjust:exact;-webkit-print-color-adjust:exact;height:8mm}
+ #paper .register thead tr:nth-child(2) th{height:15mm;border-bottom:2px solid black}
+ #paper .register thead tr:nth-child(2) th:not(:first-child){text-align:right;padding-right:2mm;font-weight:400}
+ #paper .register thead tr:last-child th{height:7mm;border-bottom:2px solid #000}
+ #paper .register thead tr:last-child th:nth-child(3n+6),#paper .register tbody td:nth-child(3n+6){border-left:2px solid black}
+ #paper .register tbody td:nth-child(-n+5){font-weight:600}
+ #paper .register tbody td:nth-child(n+6){font-size:12pt}
+ #paper .printNotes h3{font-size:11pt;margin:4mm 0 1mm;break-after:avoid}
+ #paper .printNotes p{color:black;overflow-wrap:anywhere;margin:0;padding:1.5mm 0;border-bottom:1px solid #aaa;break-inside:avoid}
+}
 </style>
-<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v11 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
+<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v12 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
 <dialog id="panel"></dialog><script>
 const $=id=>document.getElementById(id),grades=[1,2,3],rooms=[[],['1-2','1-4','1-6'],['2-2','2-4','2-6'],['3-2','3-4(심야)','3-6','308','기숙사']],states=['미점검','출석','미출석','지각','조퇴','제외']
 const now=()=>new Date(Date.now()+32400000),today=()=>now().toISOString().slice(0,10)
@@ -392,7 +410,25 @@ function weekly(){
  <div class="scroll">${scheduleTable()}</div>${entries.length?'':'<p>이번 주 배정된 학생이 없습니다.</p>'}</article>`
 }
 function paperPrint(){
- $('paper').innerHTML=`<h2>${g}학년 야간자율학습 주간 출석부 · ${esc(weekView()[r])}</h2><p>${weekData[0].d} ~ ${weekData[4].d}</p><table class="signatures"><thead><tr><th rowspan="2">감독관 서명</th>${weekData.map(({d},i)=>`<th>${week[i]}요일 <span class="daynum">${d.slice(5).replace('-','/')}</span></th>`).join('')}</tr><tr>${week.map(w=>`<td aria-label="${w}요일 감독관 서명">(인)</td>`).join('')}</tr></thead></table>${scheduleTable(true)}`
+ const room=weekView()[r]
+ const dates=weekData.map(({d},i)=>`<th colspan="3">${week[i]} ( ${+d.slice(5,7)} / ${+d.slice(8)} )</th>`).join('')
+ const sign=week.map(w=>`<th colspan="3" aria-label="${w}요일 감독교사 서명">(인)</th>`).join('')
+ const heads=['연번','학년','반','번호','이름',...all().map((_,i)=>i%3+1)].map(x=>`<th>${x}</th>`).join('')
+ const notes=[]
+ const rows=entries.map((e,k)=>{
+ const id=/^[0-9]{4}$/.test(e.num)?e.num:''
+ const name=esc(e.name||'')
+ const cells=weekData.map((m,j)=>grades.map(c=>{
+ const v=m.rows[e.indices[j]]?.marks[c-1][0]??5
+ return '<td>'+['','○','×','지','조','/'][v]+'</td>'
+ }).join('')).join('')
+ if(e.notes.size)notes.push(`<p><b>${k+1}번　${name}</b>　${[...e.notes].map(esc).join(' · ')}</p>`)
+ return `<tr><td>${k+1}</td><td>${id[0]||''}</td><td>${id[1]||''}</td><td>${id?Number(id.slice(2)):''}</td><td>${name}</td>${cells}</tr>`
+ }).join('')
+ $('paper').innerHTML=`<h2>${g}학년 야간자율학습 출석부 · ${esc(room)} <span>${weekData[0].d} ~ ${weekData[4].d}</span></h2>
+ <table class="register"><colgroup><col style="width:11mm"><col style="width:9mm"><col style="width:7mm"><col style="width:10mm"><col style="width:18mm"><col span="15"></colgroup>
+ <thead><tr><th colspan="5">요일 및 날짜</th>${dates}</tr><tr><th colspan="5">감독교사 서명</th>${sign}</tr><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>
+ ${notes.length?'<section class="printNotes"><h3>비고</h3>'+notes.join('')+'</section>':''}`
  window.print()
 }
 const settings={"url":"https://vsyiwfhamzuesgdbgsbs.supabase.co","key":"sb_publishable_wokcyBUBetj11Lb-CqB6lQ_8rt1g9tZ"}
