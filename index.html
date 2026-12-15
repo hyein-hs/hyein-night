@@ -214,7 +214,7 @@ function appendStudent(count=1){
  for(let i=0;i<count;i++){
  let n
  do{n='H-'+crypto.randomUUID().slice(0,8).toUpperCase()}while(draft.some(x=>x.n===n))
- draft.push({room:Math.min(r,labels.length-1),n,num:'',bits:all()})
+ draft.push({room:Math.min(r,labels.length-1),n,num:'',name:'',bits:all()})
  }
  matrix();focusCell(draft.length-count,0)
 }
@@ -224,13 +224,59 @@ function moveRow(e){
  let tr=e.target.closest('tr'),col=Array.from(tr.querySelectorAll('input,select')).indexOf(e.target)
  focusCell(tr.sectionRowIndex+(e.shiftKey?-1:1),col)
 }
+function sample(){let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF학번,이름\r\n'+g+'101,학생가\r\n'+g+'102,학생나');a.download='명렬표.csv';a.click()}
+function parseRows(rows){
+ let trim=x=>String(x??'').trim().replace(/^"|"$/g,''),clean=rows.map(r=>r.map(trim)).filter(r=>r.some(Boolean)),h=clean.findIndex(r=>r.some(x=>['이름','성명'].includes(x.replace(/\s/g,''))))
+ let cols=h<0?[]:clean[h].map(x=>x.replace(/\s/g,'')),a=h<0?0:cols.findIndex(x=>['학번','신학번'].includes(x)),b=h<0?1:cols.findIndex(x=>['성명','이름'].includes(x))
+ if(a<0||b<0)throw Error('학번과 이름 열을 확인하세요.')
+ const seen=new Set(),next=structuredClone(draft).filter(x=>x.num||x.name)
+ let added=0
+ for(const row of clean.slice(h+1)){
+ const num=row[a]||'',name=row[b]||''
+ if(!num&&!name)continue
+ if(!/^[0-9]{4}$/.test(num)||!name||name.length>40||seen.has(num))throw Error('학번 4자리, 중복 학번, 이름을 확인하세요.')
+ seen.add(num)
+ const old=next.find(x=>x.num===num)
+ if(old)old.name=name
+ else {next.push({n:'H-'+crypto.randomUUID().slice(0,8).toUpperCase(),num,name,bits:all(),room:Math.min(r,labels.length-1)});added++}
+ }
+ if(!seen.size||next.length>600)throw Error('학년별 인원을 확인하세요. 최대 600명입니다.')
+ draft=next;matrix();$('importInfo').textContent=' 추가 '+added+'명 · 갱신 '+(seen.size-added)+'명'
+}
+function importText(t){try{parseRows(t.split(/\r?\n/).map(l=>/[\t,]/.test(l)?l.split(/[\t,]/):l.trim().split(/\s+/)))}catch(e){alert(e.message)}}
+async function upload(file){
+ if(!file)return
+ let original=draft
+ try{if(file.size>8000000)throw Error()
+ let buf=await file.arrayBuffer()
+ if(/\.xlsx$/i.test(file.name)){let rows=await sheet(buf);if(original===draft)parseRows(rows)}
+ else if(original===draft){let t=new TextDecoder().decode(buf);importText(t.includes('�')?new TextDecoder('euc-kr').decode(buf):t)}
+ }catch(e){alert('학번과 이름, 중복 학번을 확인하세요. 읽을 수 없는 파일은 두 열을 복사해 붙여넣으세요.')}
+}
+async function sheet(buf){
+ let u=new Uint8Array(buf),v=new DataView(buf),s=i=>v.getUint16(i,true),l=i=>v.getUint32(i,true),decode=x=>new TextDecoder().decode(x),z=new Map(),i=u.length-22
+ while(i>=0&&l(i)!==0x06054b50)i--
+ if(i<0)throw Error()
+ let j=l(i+16)
+ for(let n=s(i+10);n--;){let k=l(j+42),offset=k+30+s(k+26)+s(k+28);z.set(decode(u.slice(j+46,j+46+s(j+28))),[offset,l(j+20),s(j+10),l(j+24)]);j+=46+s(j+28)+s(j+30)+s(j+32)}
+ async function xml(path){let [o,n,m,size]=z.get(path);if(size>16000000)throw Error();let data=u.slice(o,o+n)
+ if(m)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+ return new DOMParser().parseFromString(decode(data),'application/xml')}
+ let tags=(el,t)=>Array.from(el.getElementsByTagNameNS('*',t)),strings=z.has('xl/sharedStrings.xml')?tags(await xml('xl/sharedStrings.xml'),'si').map(x=>x.textContent):[]
+ let first=tags(await xml('xl/workbook.xml'),'sheet')[0].getAttribute('r:id'),target=tags(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(x=>x.getAttribute('Id')===first).getAttribute('Target')
+ return tags(await xml(target.startsWith('/')?target.slice(1):'xl/'+target),'row').map(row=>{let values=[];for(let c of tags(row,'c')){let t=c.getAttribute('t'),raw=tags(c,'v')[0]?.textContent||'',idx=c.getAttribute('r').match(/[A-Z]+/)[0].split('').reduce((a,b)=>26*a+b.charCodeAt(0)-64,0);values[idx-1]=t==='s'?strings[raw]:t==='inlineStr'?c.textContent:raw}return values})
+}
+
 function editor(){
  $('app').innerHTML=`<div class="editHeading"><button onclick="leaveEditor()">← 이전 화면으로</button><h2>${g}학년 편집모드</h2><dialog id="roomDialog"><h2>강의실 편집</h2><p>기본 1개 + 추가 5개 · 학년별 최대 6개 · 설정 저장 시 반영됩니다.</p><div id="roomList"></div><div class="actions"><button id="more" onclick="if(initialRooms.length<6){initialRooms.push('');roomPanel()}">＋ 추가</button><button id="less" onclick="if(initialRooms.length>1){initialRooms.pop();roomPanel()}">마지막 삭제</button><button onclick="$('roomDialog').close()">취소</button><button class="primary" onclick="applyRooms()">적용</button></div></dialog></div><article>
 
-<p>입력한 번호와 출결 기록은 인터넷에 공개됩니다. 개인을 식별할 수 없는 네 자리 번호를 사용하세요.</p>
+<p><b>인터넷 전체 공개</b> · 누구나 학번, 이름, 출결을 조회하고 변경할 수 있습니다. 예시 학번과 가명을 사용하세요.</p>
+<details><summary>엑셀 명단 일괄 등록</summary><p>학번과 이름 두 열을 복사하거나 파일을 선택하세요. 동일 학번은 이름만 갱신하고 새 학번은 추가합니다. 설정 저장 시 공개됩니다.</p>
+<div class="paired imports"><input type=file accept=".xlsx,.csv,.tsv,.txt" style="max-width:100%" onchange="upload(this.files[0]);this.value=''"><button onclick="sample()">CSV 양식 받기</button></div>
+<textarea id="paste" rows="4" placeholder="3101 가람&#10;3102 나래"></textarea><button onclick="importText($('paste').value)">명단 적용</button><span id="importInfo" role="status"></span></details>
 <div class="actions"><label>추가 인원 <input id="size" type="number" min="1" max="600" value="10" style="width:80px"></label><button onclick="appendStudent(+$('size').value)">일괄 추가</button></div>
  <div class="line bar"><h2>주간 참여 일정</h2><b id="count"></b></div>
- <p>파란 체크는 참여 예정, 빈칸은 제외입니다. 요일이나 교시를 누르면 전체 학생에게 적용됩니다. 학생별로는 번호 옆 체크 버튼을 이용하세요.</p>
+ <p>파란 체크는 참여 예정, 빈칸은 제외입니다. 요일이나 교시를 누르면 전체 학생에게 적용됩니다. 학생별로는 학번 옆 체크 버튼을 이용하세요.</p>
  <div class="actions"><button onclick="bulk(-1,true)">전체 참여</button><button onclick="bulk(-1,false)">전체 해제</button><span style="display:inline-flex;gap:8px"><button onclick="appendStudent()">＋ 학생 추가</button><button class="primary"  onclick="editRooms()">강의실 편집</button></span></div>
  <p>Enter로 아래 행, Shift + Enter로 위 행으로 이동합니다.</p><div id="grid" onkeydown="moveRow(event)"></div><div class="line sticky"><label>적용 시작일 <input type="date" id="effective" value="${Object.keys(db['schedule'+g]||{}).filter(k=>k>=monday(day)&&k<=day).sort().pop()||monday(day)}" min="${monday(day)}" max="${shift(monday(day),6)}"></label><button class="primary" onclick="commitPlan()">설정 저장</button></div>
  <p>이미 점검한 날짜는 명단과 일정이 유지됩니다. 이후 별도 설정이 있는 날짜부터는 그 설정이 적용됩니다. </p></article>`;matrix()
@@ -238,18 +284,18 @@ function editor(){
 function matrix(){
  let box=$('grid')
  $('count').textContent=draft.length+'명'
- box.innerHTML='<table><thead><tr><th rowspan="2">선택</th><th rowspan="2">순번</th><th rowspan="2">번호</th><th rowspan="2">강의실</th>'+week.map((w,j)=>`<th colspan="3"><button onclick="bulk(${j})">${w}요일</button></th>`).join('')+'<th rowspan="2" class="notes">참여 예정</th><th rowspan="2">삭제</th></tr><tr>'+all().map((_,j)=>`<th><button onclick="bulk(${j+5})">${j%3}</button></th>`.replace('>'+j%3+'<','>'+(j%3+1)+'<')).join('')+'</tr></thead><tbody>'+draft.map((x,i)=>`<tr><td><button title="학생 전체 전환" onclick="bulk(-1,null,${i})">✓</button></td><td data-label="순번">${i+1}</td><td data-label="번호"><input type="text" inputmode="numeric" maxlength="4" aria-label="${i+1}행 번호" value="${esc(x.num||'')}" oninput="draft[${i}].num=this.value=this.value.replace(/[^0-9]/g,'')"></td><td data-label="강의실"><select aria-label="${esc(x.num||"")} 강의실" onchange="draft[${i}].room=+this.value">${options(x.room)}</select></td>${x.bits.map((v,j)=>`<td data-label="${week[Math.floor(j/3)]}${1+j%3}"><input type=checkbox aria-label="${esc(x.num||"")} ${week[Math.floor(j/3)]} ${1+j%3}교시" ${v?'checked':''} onchange="draft[${i}].bits[${j}]=this.checked"></td>`).join('')}<td class="notes">${x.bits.filter(Boolean).length}교시</td><td><button onclick="draft.splice(${i},1);matrix()">×</button></td></tr>`).join('')+'</tbody></table>'
+ box.innerHTML='<table><thead><tr><th rowspan="2">선택</th><th rowspan="2">학번</th><th rowspan="2">이름</th><th rowspan="2">강의실</th>'+week.map((w,j)=>`<th colspan="3"><button onclick="bulk(${j})">${w}요일</button></th>`).join('')+'<th rowspan="2" class="notes">참여 예정</th><th rowspan="2">삭제</th></tr><tr>'+all().map((_,j)=>`<th><button onclick="bulk(${j+5})">${j%3}</button></th>`.replace('>'+j%3+'<','>'+(j%3+1)+'<')).join('')+'</tr></thead><tbody>'+draft.map((x,i)=>`<tr><td><button title="학생 전체 전환" onclick="bulk(-1,null,${i})">✓</button></td><td data-label="학번"><input type="text" inputmode="numeric" maxlength="4" aria-label="${i+1}행 학번" value="${esc(x.num||'')}" oninput="draft[${i}].num=this.value=this.value.replace(/[^0-9]/g,'')"></td><td data-label="이름"><input type="text" maxlength="40" aria-label="${i+1}행 이름" value="${esc(x.name||'')}" oninput="draft[${i}].name=this.value"></td><td data-label="강의실"><select aria-label="${esc(x.num||"")} 강의실" onchange="draft[${i}].room=+this.value">${options(x.room)}</select></td>${x.bits.map((v,j)=>`<td data-label="${week[Math.floor(j/3)]}${1+j%3}"><input type=checkbox aria-label="${esc(x.num||"")} ${week[Math.floor(j/3)]} ${1+j%3}교시" ${v?'checked':''} onchange="draft[${i}].bits[${j}]=this.checked"></td>`).join('')}<td class="notes">${x.bits.filter(Boolean).length}교시</td><td><button onclick="draft.splice(${i},1);matrix()">×</button></td></tr>`).join('')+'</tbody></table>'
 }
 function bulk(k,v,i){let rows=i==null?draft:[draft[i]],idx=all().map((_,j)=>j).filter(j=>k<0||(k<5?Math.floor(j/3)==k:j==k-5));v??=!rows.every(x=>idx.every(j=>x.bits[j]));rows.forEach(x=>idx.forEach(j=>x.bits[j]=v));matrix()}
 function commitPlan(){
  const seen=new Set()
  for(const [i,x] of draft.entries()){
  if(!/^[0-9]{4}$/.test(x.num)||seen.has(x.num)){
- alert((i+1)+'행 번호을 확인하세요. 해당 학년의 중복 없는 4자리 번호을 입력하세요.');focusCell(i,0);return}
- seen.add(x.num)
+ alert((i+1)+'행 학번을 확인하세요. 해당 학년의 중복 없는 4자리 학번을 입력하세요.');focusCell(i,0);return}
+ x.name=(x.name||'').trim();seen.add(x.num)
  }
  validAssignments({names:labels,rows:draft})
- let effective=$("effective").value||day; if(!confirm(g+'학년 편집 대상 '+draft.length+'명의 배정과 일정을 '+effective+'부터 적용할까요? 이미 점검한 날짜는 그대로 유지됩니다.'))return
+ let effective=$("effective").value||day; if(!confirm('학번·이름·출결이 인터넷에 공개됩니다. '+g+'학년 편집 대상 '+draft.length+'명의 배정과 일정을 '+effective+'부터 적용할까요? 이미 점검한 날짜는 그대로 유지됩니다.'))return
  transact(async()=>{
  await rpc('plan',{grade:g,day:effective,rev:revision,model:{names:labels,rows:draft}})
  draft=null;await sync(true);$('savedNotice').showModal()
@@ -293,8 +339,8 @@ function weekView(){
  weekData.forEach((m,j)=>{let duplicates=new Map()
  m.rows.forEach((x,i)=>{
  if(x.room!==r)return
- let k=JSON.stringify([x.n,x.name]),q=duplicates.get(k)||0;duplicates.set(k,q+1);k+=q
- if(!map.has(k))map.set(k,{num:x.num||numbers.get(x.n),n:x.n,name:x.name,indices:[],notes:new Set()})
+ let k=JSON.stringify([x.n,x.num]),q=duplicates.get(k)||0;duplicates.set(k,q+1);k+=q
+ if(!map.has(k))map.set(k,{num:x.num||numbers.get(x.n),n:x.n,name:x.name||configNames.get(x.n),indices:[],notes:new Set()})
  let entry=map.get(k);entry.indices[j]=i
  if(x.note)entry.notes.add(x.note)
  x.marks.forEach(([,s],c)=>{if(s)entry.notes.add(week[j]+(c+1)+' '+s)})
@@ -303,7 +349,7 @@ function weekView(){
  return names
 }
 function scheduleTable(print=false){
- return '<table class="weekly"><thead><tr><th rowspan="2">번호</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일　${d.slice(5).replace('-','/')}<small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">참여 예정</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b></td>${weekData.map((m,j)=>grades.map((c,t)=>{
+ return '<table class="weekly"><thead><tr><th rowspan="2">학번 · 이름</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일　${d.slice(5).replace('-','/')}<small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">참여 예정</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b> ${esc(e.name||"")}</td>${weekData.map((m,j)=>grades.map((c,t)=>{
  let i=e.indices[j],v=m.rows[i]?.marks[t][0]??5,symbol=['·','○','×','지','조','–'][v]
  return print?'<td>'+(v===0?'':symbol)+'</td>':`<td><button class="v${v}" aria-label="${esc(e.num||"미입력")} ${week[j]}요일 ${c}교시 ${states[v]}" ${(v===5)?'disabled':''} onclick="toggleMark(${j},${i},${t},this)">${symbol}</button></td>`
  }).join('')).join('')}<td>${weekData.reduce((sum,m,j)=>sum+(m.rows[e.indices[j]]?.marks.filter(v=>v[0]!==5).length||0),0)}교시</td></tr>`).join('')+'</tbody></table>'
@@ -326,12 +372,12 @@ function paperPrint(){
  window.print()
 }
 const settings={"url":"https://vsyiwfhamzuesgdbgsbs.supabase.co","key":"sb_publishable_wokcyBUBetj11Lb-CqB6lQ_8rt1g9tZ"}
-let numbers=new Map()
+const configNames=new Map();let numbers=new Map()
 let busy=false,revision='',version=-1,reading=0
 async function rpc(op,arg={}){
  const res=await fetch(settings.url+'/rest/v1/rpc/shared_roll_v2',{method:'POST',headers:{apikey:settings.key,'Content-Type':'application/json'},body:JSON.stringify({op,arg}),signal:AbortSignal.timeout(15000)})
  const out=await res.json()
- if(!res.ok)throw Error(out.code==='PGRST202'?'Supabase에서 public.sql을 먼저 실행하세요.':out.message||'연결 실패')
+ if(!res.ok)throw Error(out.code==='PGRST202'?'Supabase에서 roster.sql을 먼저 실행하세요.':out.message||'연결 실패')
  return out
 }
 async function sync(force=false){
@@ -341,8 +387,8 @@ async function sync(force=false){
  if(!data.unchanged){
  if(!data.db)throw Error('응답 오류')
  db=data.db;version=data.version
- numbers.clear()
- for(const a of grades)for(const [,m] of Object.entries(db['schedule'+a]||{}).sort(([a],[b])=>a.localeCompare(b)))for(const x of m.rows)if(x.num)numbers.set(x.n,x.num)
+ numbers.clear();configNames.clear()
+ for(const a of grades)for(const [,m] of Object.entries(db['schedule'+a]||{}).sort(([a],[b])=>a.localeCompare(b)))for(const x of m.rows)if(x.num){numbers.set(x.n,x.num);if(x.name)configNames.set(x.n,x.name)}
  if(!draft)draw()
  }
  $('warning').textContent='동기화 '+now().toISOString().slice(11,19)
