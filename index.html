@@ -181,8 +181,18 @@ header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-widt
  #paper .printNotes h3{font-size:11pt;margin:4mm 0 1mm;break-after:avoid}
  #paper .printNotes p{color:black;overflow-wrap:anywhere;margin:0;padding:1.5mm 0;border-bottom:1px solid #aaa;break-inside:avoid}
 }
+@media print{
+ #paper .rollPage+.rollPage{break-before:page;page-break-before:always}
+ #paper .register tbody td{height:6.4mm;padding:0 .1mm;line-height:1.1}
+ #paper .register tbody td:nth-child(n+6){font-size:11pt}
+ #paper .register thead tr:last-child th{font-size:9pt;white-space:nowrap}
+ #paper .register tbody td:nth-child(5){white-space:normal}
+ #paper .register thead tr:nth-child(2) th{height:12mm}
+ #paper .register thead tr:first-child th{height:7mm}
+ #paper .register thead tr:last-child th{height:6mm}
+}
 </style>
-<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v12 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
+<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v13 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
 <dialog id="panel"></dialog><script>
 const $=id=>document.getElementById(id),grades=[1,2,3],rooms=[[],['1-2','1-4','1-6'],['2-2','2-4','2-6'],['3-2','3-4(심야)','3-6','308','기숙사']],states=['미점검','출석','미출석','지각','조퇴','제외']
 const now=()=>new Date(Date.now()+32400000),today=()=>now().toISOString().slice(0,10)
@@ -423,12 +433,13 @@ function paperPrint(){
  return '<td>'+['','○','×','지','조','/'][v]+'</td>'
  }).join('')).join('')
  if(e.notes.size)notes.push(`<p><b>${k+1}번　${name}</b>　${[...e.notes].map(esc).join(' · ')}</p>`)
- return `<tr><td>${k+1}</td><td>${id[0]||''}</td><td>${id[1]||''}</td><td>${id?Number(id.slice(2)):''}</td><td>${name}</td>${cells}</tr>`
- }).join('')
- $('paper').innerHTML=`<h2>${g}학년 야간자율학습 출석부 · ${esc(room)} <span>${weekData[0].d} ~ ${weekData[4].d}</span></h2>
- <table class="register"><colgroup><col style="width:11mm"><col style="width:9mm"><col style="width:7mm"><col style="width:10mm"><col style="width:18mm"><col span="15"></colgroup>
- <thead><tr><th colspan="5">요일 및 날짜</th>${dates}</tr><tr><th colspan="5">감독교사 서명</th>${sign}</tr><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>
- ${notes.length?'<section class="printNotes"><h3>비고</h3>'+notes.join('')+'</section>':''}`
+ return `<tr><td>${k+1}</td><td>${id[0]||''}</td><td>${id[1]||''}</td><td>${id?Number(id.slice(2)):''}</td><td style="font-size:${Math.max(7,Math.min(9.5,39/Math.max(1,Array.from(e.name||'').length)))}pt">${name}</td>${cells}</tr>`
+ })
+ const pages=Math.max(1,Math.ceil(rows.length/35))
+ $('paper').innerHTML=Array.from({length:pages},(_,page)=>`<section class="rollPage"><h2>${g}학년 야간자율학습 출석부 · ${esc(room)} <span>${weekData[0].d} ~ ${weekData[4].d}</span></h2>
+ <table class="register"><colgroup><col style="width:8mm"><col style="width:8mm"><col style="width:6mm"><col style="width:8mm"><col style="width:15mm"><col span="15"></colgroup>
+ <thead><tr><th colspan="5">요일 및 날짜</th>${dates}</tr><tr><th colspan="5">감독교사 서명</th>${sign}</tr><tr>${heads}</tr></thead><tbody>${rows.slice(page*35,page*35+35).join("")}</tbody></table></section>`).join("")+
+ (notes.length?'<section class="printNotes"><h3>비고</h3>'+notes.join('')+'</section>':'')
  window.print()
 }
 const settings={"url":"https://vsyiwfhamzuesgdbgsbs.supabase.co","key":"sb_publishable_wokcyBUBetj11Lb-CqB6lQ_8rt1g9tZ"}
