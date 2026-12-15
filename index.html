@@ -140,7 +140,7 @@ header{width:97%;justify-content:flex-start;gap:5px 10px;align-content:center}
 .scroll .weekly tbody td:is(:first-child,:nth-child(16)){border-right:2px solid #93a6bf}
 }
 header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-width:580px} #grid tbody td:nth-child(3),.weekly tbody td:first-child{font-size:12px;overflow-wrap:anywhere} @media print{#paper .signatures{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 4mm;break-inside:avoid;break-after:avoid}#paper .signatures :is(th,td){position:static;border:1px solid #555;width:auto;background:white;color:black}#paper .signatures td{height:15mm;text-align:right;padding-right:3mm;color:#666}#paper .signatures th[rowspan]{width:26mm}#paper .weekly{min-width:0;width:100%;border-collapse:collapse}#paper .weekly thead{display:table-header-group;position:static}#paper .weekly :is(th,td){position:static;border:1px solid #555}} </style>
-<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
+<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v10 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
 <dialog id="panel"></dialog><script>
 const $=id=>document.getElementById(id),grades=[1,2,3],rooms=[[],['1-2','1-4','1-6'],['2-2','2-4','2-6'],['3-2','3-4(심야)','3-6','308','기숙사']],states=['미점검','출석','미출석','지각','조퇴','제외']
 const now=()=>new Date(Date.now()+32400000),today=()=>now().toISOString().slice(0,10)
@@ -336,23 +336,23 @@ function weekView(){
  for(let m of weekData)while(m.names.length>names.length)names.push(m.names[names.length])
  if(r>=names.length)r=0
  let map=new Map()
- weekData.forEach((m,j)=>{let duplicates=new Map()
+ weekData.forEach((m,j)=>{let duplicates=new Map(),notes=new Map(config(g,m.d).rows.map(row=>[row.n,row.note||""]))
  m.rows.forEach((x,i)=>{
  if(x.room!==r)return
  let k=JSON.stringify([x.n,x.num]),q=duplicates.get(k)||0;duplicates.set(k,q+1);k+=q
  if(!map.has(k))map.set(k,{num:x.num||numbers.get(x.n),n:x.n,name:x.name||configNames.get(x.n),indices:[],notes:new Set()})
  let entry=map.get(k);entry.indices[j]=i
- if(x.note)entry.notes.add(x.note)
+ const note=notes.get(x.n)??x.note;if(note)entry.notes.add(note)
  x.marks.forEach(([,s],c)=>{if(s)entry.notes.add(week[j]+(c+1)+' '+s)})
  })})
  entries=[...map.values()]
  return names
 }
 function scheduleTable(print=false){
- return '<table class="weekly"><thead><tr><th rowspan="2">학번 · 이름</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일　${d.slice(5).replace('-','/')}<small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">참여 예정</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b> ${esc(e.name||"")}</td>${weekData.map((m,j)=>grades.map((c,t)=>{
+ return '<table class="weekly"><thead><tr><th rowspan="2">학번 · 이름</th>'+weekData.map(({d,names},j)=>`<th colspan="3" class="${d===today()?'today':''}">${week[j]}요일　${d.slice(5).replace('-','/')}<small>${esc(names[r]||'')}</small></th>`).join('')+'<th rowspan="2">비고</th></tr><tr>'+all().map((_,i)=>'<th>'+((i%3)+1)+'</th>').join('')+'</tr></thead><tbody>'+entries.map((e,k)=>`<tr><td><b>${esc(e.num||"미입력")}</b> ${esc(e.name||"")}</td>${weekData.map((m,j)=>grades.map((c,t)=>{
  let i=e.indices[j],v=m.rows[i]?.marks[t][0]??5,symbol=['·','○','×','지','조','–'][v]
  return print?'<td>'+(v===0?'':symbol)+'</td>':`<td><button class="v${v}" aria-label="${esc(e.num||"미입력")} ${week[j]}요일 ${c}교시 ${states[v]}" ${(v===5)?'disabled':''} onclick="toggleMark(${j},${i},${t},this)">${symbol}</button></td>`
- }).join('')).join('')}<td>${weekData.reduce((sum,m,j)=>sum+(m.rows[e.indices[j]]?.marks.filter(v=>v[0]!==5).length||0),0)}교시</td></tr>`).join('')+'</tbody></table>'
+ }).join('')).join('')}<td style="overflow-wrap:anywhere;white-space:normal">${[...e.notes].map(esc).join('<br>')}</td></tr>`).join('')+'</tbody></table>'
 }
 function toggleMark(j,i,t,btn){
  const m=weekData[j],x=m.rows[i],old=x.marks[t][0]
