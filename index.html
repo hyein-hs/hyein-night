@@ -210,7 +210,7 @@ header{height:auto;min-height:76px}#panel{max-height:85vh} #panel table{min-widt
  #grid.satEdit th.notes{width:31%}
 }
 </style>
-<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v14 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
+<header><span>목포혜인여자고등학교</span><small>야간자율학습 출석부</small><div id="account" class="line" style="margin-left:auto"></div></header><dialog id="savedNotice" aria-labelledby="savedMessage" style="text-align:center"><h2 id="savedMessage" style="font-size:19px;margin-bottom:20px">저장이 완료되었습니다.</h2><form method="dialog"><button class="primary" style="width:100%" autofocus>확인</button></form></dialog><main id="app"></main><section id="paper"></section><footer>공유 출석부 v15 · 2초마다 변경 확인 ·  <span id="warning"></span></footer>
 <dialog id="panel"></dialog><script>
 const $=id=>document.getElementById(id),grades=[1,2,3],rooms=[[],['1-2','1-4','1-6'],['2-2','2-4','2-6'],['3-2','3-4(심야)','3-6','308','기숙사']],states=['미점검','출석','미출석','지각','조퇴','제외']
 const now=()=>new Date(Date.now()+32400000),today=()=>now().toISOString().slice(0,10)
@@ -222,6 +222,21 @@ let originalDraft
 let labels=[],initialRooms
 const shift=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10)
 const monday=d=>shift(d,-((new Date(d).getUTCDay()+6)%7))
+const fixedRooms=['제외','기숙사']
+const isFixed=name=>fixedRooms.includes((name||'').trim())
+function counted(model,slot){
+ return model.rows.filter(x=>!isFixed(model.names[x.room])&&x.bits[slot]).length
+}
+function normalizeRooms(model){
+ const old=model.names,regular=old.filter(n=>!isFixed(n))
+ if(!regular.length)regular.push('1강의실')
+ model.names=[...regular,...fixedRooms]
+ for(const x of model.rows){
+ const n=old[x.room]||''
+ x.room=model.names.indexOf(isFixed(n)?n.trim():n)
+ }
+ return model
+}
 function validAssignments(model){
  for(const row of model.rows){
   const index=Number(row.room)
@@ -244,17 +259,17 @@ function session(a,d){
  })}))
  return model
 }
-let effectiveDate, futurePlans
+let effectiveDate, futurePlans,editingRoom
 function startEdit(date=today()){
- effectiveDate=date
+ editingRoom=weekView()[r];effectiveDate=date
  futurePlans=Object.fromEntries(Object.entries(db['schedule'+g]||{}).filter(([d])=>d>date).map(([d,m])=>[d,m.rev]))
 
- let model=config(g,date);revision=model.rev||""
+ let model=normalizeRooms(config(g,date));revision=model.rev||""
  labels=model.names;draft=structuredClone(model.rows).map(({legacy,...x})=>x).sort(byNumber)
  originalDraft=JSON.stringify([labels,draft]);editor();window.scrollTo(0,0)
 }
 function editRooms(){
- initialRooms=labels.slice()
+ initialRooms=labels.slice(0,-2)
  roomPanel()
  $('roomDialog').showModal()
 }
@@ -266,9 +281,17 @@ function roomPanel(){
 function applyRooms(){
  let names=initialRooms.map(x=>x.trim())
  if(names.some(x=>!x)||new Set(names).size!=names.length)return alert('빈칸이나 중복 없이 강의실 이름을 입력하세요.')
- let lost=draft.filter(x=>x.room>=names.length)
+ if(names.some(isFixed))return alert('제외와 기숙사는 기본 배정에 이미 있습니다.')
+ let lost=draft.filter(x=>!isFixed(labels[x.room])&&x.room>=names.length)
  if(lost.length&&!confirm('삭제할 강의실의 학생 '+lost.length+'명을 첫 강의실로 옮길까요?'))return
- lost.forEach(x=>x.room=0);labels=names;$('roomDialog').close();matrix()
+ names.push(...fixedRooms)
+ for(const x of draft){
+ const old=labels[x.room]
+ if(isFixed(old))x.room=names.indexOf(old)
+ else if(x.room>=names.length-2)x.room=0
+ }
+ if(!isFixed(editingRoom))editingRoom=names[labels.indexOf(editingRoom)]&&!isFixed(names[labels.indexOf(editingRoom)])?names[labels.indexOf(editingRoom)]:names[0]
+ labels=names;$('roomDialog').close();matrix()
 }
 function options(i){return labels.map((name,j)=>`<option value="${j}" ${i===j?'selected':''}>${esc(name)}</option>`).join('')}
 function leaveEditor(){
@@ -288,7 +311,7 @@ function appendStudent(count=1){
  for(let i=0;i<count;i++){
  let n
  do{n='H-'+crypto.randomUUID().slice(0,8).toUpperCase()}while(draft.some(x=>x.n===n))
- draft.push({room:Math.min(r,labels.length-1),n,num:'',name:'',bits:all()})
+ draft.push({room:Math.max(0,labels.indexOf(editingRoom)),n,num:'',name:'',bits:all()})
  }
  matrix();focusCell(draft.length-count,0)
 }
@@ -312,7 +335,7 @@ function parseRows(rows){
  seen.add(num)
  const old=next.find(x=>x.num===num)
  if(old)old.name=name
- else {next.push({n:'H-'+crypto.randomUUID().slice(0,8).toUpperCase(),num,name,bits:all(),room:Math.min(r,labels.length-1)});added++}
+ else {next.push({n:'H-'+crypto.randomUUID().slice(0,8).toUpperCase(),num,name,bits:all(),room:Math.max(0,labels.indexOf(editingRoom))});added++}
  }
  if(!seen.size||next.length>600)throw Error('학년별 인원을 확인하세요. 최대 600명입니다.')
  draft=next.sort(byNumber);matrix();$('importInfo').textContent=' 추가 '+added+'명 · 갱신 '+(seen.size-added)+'명'
@@ -342,7 +365,7 @@ async function sheet(buf){
 }
 
 function editor(){
- $('app').innerHTML=`<div class="editHeading"><button onclick="leaveEditor()">← 이전 화면으로</button><h2>${title()} 편집모드</h2><dialog id="roomDialog"><h2>강의실 편집</h2><p>기본 1개 + 추가 5개 · 학년별 최대 6개 · 설정 저장 시 반영됩니다.</p><div id="roomList"></div><div class="actions"><button id="more" onclick="if(initialRooms.length<6){initialRooms.push('');roomPanel()}">＋ 추가</button><button id="less" onclick="if(initialRooms.length>1){initialRooms.pop();roomPanel()}">마지막 삭제</button><button onclick="$('roomDialog').close()">취소</button><button class="primary" onclick="applyRooms()">적용</button></div></dialog></div><article>
+ $('app').innerHTML=`<div class="editHeading"><button onclick="leaveEditor()">← 이전 화면으로</button><h2>${title()} 편집모드</h2><dialog id="roomDialog"><h2>강의실 편집</h2><p>일반 강의실 최대 6개 · 설정 저장 시 반영됩니다.</p><p style="background:#eef3fb;padding:12px;border-radius:10px"><b>기본 배정　제외　·　기숙사</b><br>두 그룹은 상황판 편성 인원에서 빠집니다.</p><div id="roomList"></div><div class="actions"><button id="more" onclick="if(initialRooms.length<6){initialRooms.push('');roomPanel()}">＋ 추가</button><button id="less" onclick="if(initialRooms.length>1){initialRooms.pop();roomPanel()}">마지막 삭제</button><button onclick="$('roomDialog').close()">취소</button><button class="primary" onclick="applyRooms()">적용</button></div></dialog></div><article>
 
 <p><b>인터넷 전체 공개</b> · 누구나 학번, 이름, 출결, 비고를 조회하고 변경할 수 있습니다. 예시 학번과 가명을 사용하세요.</p>
 <details><summary>엑셀 명단 일괄 등록</summary><p>학번과 이름 두 열을 복사하거나 파일을 선택하세요. 동일 학번은 이름만 갱신하고 새 학번은 추가합니다. 설정 저장 시 공개됩니다.</p>
@@ -380,7 +403,7 @@ function commitPlan(){
  transact(async()=>{
  await rpc('plan',{grade:g,day:effective,rev:revision,future:futurePlans,model:{names:labels,rows:[...draft].sort(byNumber)}})
  day=g===4?shift(effective,(6-new Date(effective).getUTCDay()+7)%7):effective
- draft=null;await sync(true);$('savedNotice').showModal()
+ r=Math.max(0,labels.indexOf(editingRoom));draft=null;await sync(true);$('savedNotice').showModal()
  })
 }
 function tick(){if(!g&&today()!=day){day=today();return draw()}if(!$('clock'))return;let d=now();$('clock').textContent=d.toISOString().slice(11,16);$('date').textContent=d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 ('+'일월화수목금토'[d.getUTCDay()]+')'}
@@ -390,14 +413,14 @@ const byNumber=(a,b)=>(a.num||'99999').localeCompare(b.num||'99999')
 function card(a){
  const rows=week.map((w,j)=>{
  const d=shift(monday(day),j),model=config(a,d)
- return `<tr class="${d===today()?'current':''}"><th>${w} <small>${+d.slice(5,7)}/${+d.slice(8)}</small></th>${grades.map(c=>`<td><b>${model.rows.filter(x=>x.bits[3*j+c-1]).length}</b>명</td>`).join('')}</tr>`
+ return `<tr class="${d===today()?'current':''}"><th>${w} <small>${+d.slice(5,7)}/${+d.slice(8)}</small></th>${grades.map(c=>`<td><b>${counted(model,3*j+c-1)}</b>명</td>`).join('')}</tr>`
  }).join('')
  return `<article class="card report" style="--c:${['','#295bd0','#087d76','#7051bd'][a]}"><div class="line"><strong>${a}학년</strong><span class="stamp">편성 인원</span></div>
  <table><thead><tr><th>요일</th><th>1교시</th><th>2교시</th><th>3교시</th></tr></thead><tbody>${rows}</tbody></table>
  <button class="go line" style="margin-top:16px" onclick="g=${a};r=0;draw()">${a}학년 출석부 열기 <span>→</span></button></article>`
 }
 function satCard(){
- const d=sat(day),n=config(4,d).rows.filter(x=>x.bits[0]).length
+ const d=sat(day),n=counted(config(4,d),0)
  return `<button class="satCard" onclick="g=4;day=sat(day);r=0;draw()" aria-label="토요자습 출석부 열기"><span>토요자습 <small>${+d.slice(5,7)}/${+d.slice(8)} (토)</small></span><span>${n}명　→</span></button>`
 }
 function draw(){
@@ -406,9 +429,14 @@ weekly()}
 let weekData=[],entries=[]
 function weekView(){
  let start=g===4?sat(day):monday(day)
- weekData=(g===4?[1]:week).map((w,j)=>{let d=shift(start,j);return {...session(g,d),d}})
- let names=config(g,day).names.slice()
- for(let m of weekData)while(m.names.length>names.length)names.push(m.names[names.length])
+ weekData=(g===4?[1]:week).map((w,j)=>{let d=shift(start,j);return {...normalizeRooms(structuredClone(session(g,d))),d}})
+ let names=normalizeRooms(config(g,day)).names.slice(0,-2)
+ for(const m of weekData)while(m.names.length-2>names.length)names.push(m.names[names.length])
+ for(const m of weekData){
+ for(const x of m.rows)if(isFixed(m.names[x.room]))x.room=names.length+fixedRooms.indexOf(m.names[x.room])
+ m.names=m.names.slice(0,-2);m.names.length=names.length;m.names.push(...fixedRooms)
+ }
+ names.push(...fixedRooms)
  if(r>=names.length)r=0
  let map=new Map()
  weekData.forEach((m,j)=>{let duplicates=new Map(),notes=new Map(config(g,m.d).rows.map(row=>[row.n,row.note||""]))
@@ -481,7 +509,7 @@ let busy=false,revision='',version=-1,reading=0
 async function rpc(op,arg={}){
  const res=await fetch(settings.url+'/rest/v1/rpc/shared_roll_v2',{method:'POST',headers:{apikey:settings.key,'Content-Type':'application/json'},body:JSON.stringify({op,arg}),signal:AbortSignal.timeout(15000)})
  const out=await res.json()
- if(!res.ok)throw Error(out.code==='PGRST202'?'Supabase에서 hyein-v14.sql을 먼저 실행하세요.':out.message||'연결 실패')
+ if(!res.ok)throw Error(out.code==='PGRST202'?'Supabase에서 hyein-v15.sql을 먼저 실행하세요.':out.message||'연결 실패')
  return out
 }
 async function sync(force=false){
